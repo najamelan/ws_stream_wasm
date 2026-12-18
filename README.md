@@ -16,7 +16,7 @@ Note: a [proposal](https://github.com/WICG/direct-sockets/blob/main/docs/explain
 - [`WsMeta`]: A wrapper around [`web_sys::WebSocket`].
 - [`WsMessage`]: A simple rusty representation of a WebSocket message.
 - [`WsStream`]: A _futures_ `Sink`/`Stream` of `WsMessage`.
-                It also has a method `into_io()` which let's you get a wrapper that implements `AsyncRead`/`AsyncWrite`/`AsyncBufRead` (_tokio_ version behind the feature `tokio_io`).
+  It also has a method `into_io()` which lets you get a wrapper that implements `AsyncRead`/`AsyncWrite`/`AsyncBufRead` (_tokio_ version behind the feature `tokio_io`).
 - [`WsEvent`]: [`WsMeta`] is observable with [pharos](https://crates.io/crates/pharos) for events (mainly useful for connection close).
 
 **NOTE:** this crate only works on WASM. If you want a server side equivalent that implements `AsyncRead`/`AsyncWrite` over

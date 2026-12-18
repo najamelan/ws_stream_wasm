@@ -1,9 +1,8 @@
-#![ cfg_attr( nightly, feature(doc_cfg)                                      ) ]
-#![cfg_attr( nightly, cfg_attr( nightly, doc = include_str!("../README.md") )) ]
-#![ doc = "" ] // empty doc line to handle missing doc warning when the feature is missing.
-#![ doc   ( html_root_url = "https://docs.rs/ws_stream_wasm"            ) ]
-#![ forbid( unsafe_code                                                 ) ]
-#![ allow ( clippy::suspicious_else_formatting, clippy::needless_return ) ]
+#![ cfg_attr( nightly, feature(doc_cfg)                                   ) ]
+#![ doc = include_str!( "../README.md" )                                    ]
+#![ doc     ( html_root_url = "https://docs.rs/ws_stream_wasm"            ) ]
+#![ forbid  ( unsafe_code                                                 ) ]
+#![ allow   ( clippy::suspicious_else_formatting, clippy::needless_return ) ]
 
 #![ warn
 (
