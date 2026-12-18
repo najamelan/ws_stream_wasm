@@ -25,6 +25,11 @@
     never ended, although the docs say so, and a task with the pharos and all its observers leaked for each such
     connection.
   - A failed `WsMeta::connect` logged a warning that the connect future was dropped.
+  - Messages that arrived right after the connection opened, before `WsMeta::connect` returned, could be lost: the
+    `onmessage` handler was only installed afterwards. With the normal executor of wasm-bindgen-futures this didn't
+    happen, but with one that resumes tasks in a later browser task, like the one with `target_feature = "atomics"`,
+    the first message of a server that speaks first was dropped. Thanks to @themighty1 for finding it and for the
+    analysis. [#18](https://github.com/najamelan/ws_stream_wasm/pull/18)
   - When the `WebSocket` constructor threw something else than a `DOMException` with the legacy numeric `code`,
     `WsMeta::connect` threw a JS error ("expected a number argument, found undefined") instead of returning a
     `WsErr`. It now looks at the `name` and `message` of what was thrown.

@@ -16,7 +16,7 @@ package:
   # - `cargo +nightly udeps --all-targets --all-features`
   # - `cargo audit`
   # - `cargo crev crate verify --show-all --recursive` and review.
-  # - start the echo servers of ws_stream_tungstenite (see ci/server.bash), then the Firefox lines of
+  # - start the echo servers of ws_stream_tungstenite and ci/greeter.py (see ci/server.bash), then the Firefox lines of
   #   `ci/test.bash` (locally not Chrome: it can use the desktop keyring). Also test with the default features,
   #   for the TLS test, which needs a TLS server on port 8443.
   #

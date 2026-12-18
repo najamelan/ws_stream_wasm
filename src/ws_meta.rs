@@ -1,4 +1,4 @@
-use crate::{ import::*, notify, CloseEvent, WsErr, WsEvent, WsState, WsStream, NORMAL_CLOSURE };
+use crate::{ import::*, notify, ws_stream::Incoming, CloseEvent, WsErr, WsEvent, WsState, WsStream, NORMAL_CLOSURE };
 
 
 /// The meta data related to a websocket. Allows access to the methods on the WebSocket API.
@@ -152,6 +152,10 @@ impl WsMeta
 		ws.set_onclose( Some(on_close.as_ref().unchecked_ref()) );
 		ws.set_onerror( Some(on_error.as_ref().unchecked_ref()) );
 
+		// Before waiting for the open event: messages can arrive right after it, before WsStream exists.
+		//
+		let incoming = Incoming::install( &ws, pharos.clone() );
+
 
 		// In case of future task cancellation the current task may be interrupted at an await, therefore not reaching
 		// the `WsStream` construction, whose `Drop` glue would have been responsible for unregistering the callbacks.
@@ -176,6 +180,7 @@ impl WsMeta
 					self.ws.set_onopen( None );
 					self.ws.set_onclose( None );
 					self.ws.set_onerror( None );
+					self.ws.set_onmessage( None );
 
 					if self.cancelled
 					{
@@ -211,16 +216,13 @@ impl WsMeta
 		//
 		std::mem::forget( guard );
 
-		// We don't handle Blob's
-		//
-		ws.set_binary_type( BinaryType::Arraybuffer );
-
 		Ok( (
 			Self { pharos, ws: ws.clone() },
 			WsStream::new
 			(
 				ws                           ,
 				ph4                          ,
+				incoming                     ,
 				SendWrapper::new( on_open  ) ,
 				SendWrapper::new( on_error ) ,
 				SendWrapper::new( on_close ) ,

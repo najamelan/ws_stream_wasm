@@ -1,8 +1,9 @@
 #!/usr/bin/bash
 
-# Start the echo servers the tests connect to, from the default branch of ws_stream_tungstenite:
-# - echo    on 127.0.0.1:3212
-# - echo_tt on 127.0.0.1:3312
+# Start the servers the tests connect to:
+# - echo    on 127.0.0.1:3212, from the default branch of ws_stream_tungstenite
+# - echo_tt on 127.0.0.1:3312, idem
+# - ci/greeter.py on 127.0.0.1:3313, which sends a message right after the handshake
 
 # fail fast
 #
@@ -13,6 +14,8 @@ set -e
 set -x
 
 export RUSTFLAGS="-D warnings"
+
+python3 -I ci/greeter.py 3313 &
 
 # Clone outside of this crate, so .cargo/config.toml of this crate, which sets the wasm target, doesn't apply.
 #
@@ -26,9 +29,9 @@ cargo build --release --example echo --example echo_tt
 cargo run --release --example echo                       &
 cargo run --release --example echo_tt -- "127.0.0.1:3312" &
 
-# Wait until both accept connections.
+# Wait until all accept connections.
 #
-for port in 3212 3312
+for port in 3212 3312 3313
 do
 	for _ in $(seq 1 60)
 	do
@@ -36,5 +39,5 @@ do
 		sleep 1
 	done
 
-	(echo > /dev/tcp/127.0.0.1/$port) 2> /dev/null || { echo "echo server on port $port didn't start"; exit 1; }
+	(echo > /dev/tcp/127.0.0.1/$port) 2> /dev/null || { echo "server on port $port didn't start"; exit 1; }
 done

@@ -64,26 +64,31 @@ pub struct WsStream
 
 
 
-impl WsStream
+/// Receives the messages of a websocket in a queue for [`WsStream`].
+///
+/// [`WsMeta::connect`](crate::WsMeta::connect) installs this before it waits for the connection to open: a message
+/// can arrive right after the open event, and when the task in `connect` is only woken in a later browser task,
+/// a message without `onmessage` handler would be dropped.
+//
+pub(crate) struct Incoming
 {
-	/// Create a new WsStream.
+	queue  : SendWrapper<Rc<RefCell< VecDeque<WsMessage> >>> ,
+	waker  : SendWrapper<Rc<RefCell< Option<Waker> >>>       ,
+	on_mesg: SendWrapper<Closure< dyn FnMut(MessageEvent) >> ,
+}
+
+
+
+impl Incoming
+{
+	/// Set the binary type to array buffer and install the `onmessage` handler on `ws`.
 	//
-	pub(crate) fn new
-	(
-		ws      : SendWrapper< Rc<WebSocket> >                    ,
-		pharos  : SharedPharos<WsEvent>                           ,
-		on_open : SendWrapper< Closure< dyn FnMut() > >           ,
-		on_error: SendWrapper< Closure< dyn FnMut() > >           ,
-		on_close: SendWrapper< Closure< dyn FnMut(JsCloseEvt) > > ,
-	)
-		-> Self
+	pub(crate) fn install( ws: &WebSocket, pharos: SharedPharos<WsEvent> ) -> Self
 	{
-		let waker     : SendWrapper<Rc<RefCell< Option<Waker> >>> = SendWrapper::new( Rc::new(RefCell::new(None)) );
-		let sink_waker: SendWrapper<Rc<RefCell< Option<Waker> >>> = SendWrapper::new( Rc::new(RefCell::new(None)) );
+		let waker: SendWrapper<Rc<RefCell< Option<Waker> >>> = SendWrapper::new( Rc::new(RefCell::new(None)) );
 		let queue = SendWrapper::new( Rc::new(RefCell::new(VecDeque::new())) );
 		let q2    = queue.clone();
 		let w2    = waker.clone();
-		let ph2   = pharos.clone();
 
 
 		// Send the incoming ws messages to the WsMeta object
@@ -94,8 +99,8 @@ impl WsStream
 		{
 			match WsMessage::try_from( msg_evt )
 			{
-				Ok(msg)  => q2.borrow_mut().push_back(msg)             ,
-				Err(err) => notify( ph2.clone(), WsEvent::WsErr(err) ) ,
+				Ok(msg)  => q2.borrow_mut().push_back(msg)                ,
+				Err(err) => notify( pharos.clone(), WsEvent::WsErr(err) ) ,
 			}
 
 
@@ -103,9 +108,40 @@ impl WsStream
 		}) as Box< dyn FnMut(MessageEvent) >);
 
 
-		// Install callback
+		// We don't handle Blob's
 		//
+		ws.set_binary_type( BinaryType::Arraybuffer );
+
 		ws.set_onmessage( Some(on_mesg.as_ref().unchecked_ref()) );
+
+		Self
+		{
+			queue                                ,
+			waker                                ,
+			on_mesg: SendWrapper::new( on_mesg ) ,
+		}
+	}
+}
+
+
+
+impl WsStream
+{
+	/// Create a new WsStream.
+	//
+	pub(crate) fn new
+	(
+		ws      : SendWrapper< Rc<WebSocket> >                  ,
+		pharos  : SharedPharos<WsEvent>                         ,
+		incoming: Incoming                                      ,
+		on_open : SendWrapper<Closure< dyn FnMut()           >> ,
+		on_error: SendWrapper<Closure< dyn FnMut()           >> ,
+		on_close: SendWrapper<Closure< dyn FnMut(JsCloseEvt) >> ,
+	)
+		-> Self
+	{
+		let Incoming { queue, waker, on_mesg } = incoming;
+		let sink_waker: SendWrapper<Rc<RefCell< Option<Waker> >>> = SendWrapper::new( Rc::new(RefCell::new(None)) );
 
 		// When the connection closes, we need to verify if there are any tasks
 		// waiting on poll_next. We need to wake them up.
@@ -137,16 +173,16 @@ impl WsStream
 
 		Self
 		{
-			ws                                      ,
-			queue                                   ,
-			waker                                   ,
-			sink_waker                              ,
-			pharos                                  ,
-			closer    : None                        ,
-			_on_mesg  : SendWrapper::new( on_mesg ) ,
-			_on_open  : on_open                     ,
-			_on_error : on_error                    ,
-			_on_close : on_close                    ,
+			ws                   ,
+			queue                ,
+			waker                ,
+			sink_waker           ,
+			pharos               ,
+			closer    : None     ,
+			_on_mesg  : on_mesg  ,
+			_on_open  : on_open  ,
+			_on_error : on_error ,
+			_on_close : on_close ,
 		}
 	}
 
