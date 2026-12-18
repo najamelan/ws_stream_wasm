@@ -24,10 +24,10 @@ dir=$(mktemp -d)
 git clone --depth 1 https://github.com/najamelan/ws_stream_tungstenite "$dir/ws_stream_tungstenite"
 cd "$dir/ws_stream_tungstenite"
 
-cargo build --release --example echo --example echo_tt
+cargo build --release --features tokio_io --example echo --example echo_tt
 
-cargo run --release --example echo                       &
-cargo run --release --example echo_tt -- "127.0.0.1:3312" &
+cargo run --release --features tokio_io --example echo                       &
+cargo run --release --features tokio_io --example echo_tt -- "127.0.0.1:3312" &
 
 # Wait until all accept connections.
 #
