@@ -87,8 +87,6 @@ async fn data_integrity()
 
 
 // Send data to an echo server and verify that what returns is exactly the same
-// We run 2 connections in parallel, the second one we verify that we can use a reference
-// to a WsMeta
 //
 async fn echo( name: &str, size: usize, data: Bytes )
 {

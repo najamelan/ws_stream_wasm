@@ -11,7 +11,7 @@ wasm_bindgen_test_configure!( run_in_browser );
 // ✔ WsMeta::connect: Verify error when connecting to a wrong port
 // ✔ WsMeta::connect: Verify error when connecting to a forbidden port
 // ✔ WsMeta::connect: Verify error when connecting to wss:// on ws:// server
-// ✔ WsMeta::connect: Verify error when connecting to a wrong scheme
+// ✔ WsMeta::connect: Verify we can connect with the http scheme
 // ✔ Verify the state method
 // ✔ Verify closing from WsStream
 // ✔ Verify url method
@@ -176,7 +176,7 @@ async fn connect_to_tls_wrong_protocol()
 async fn connect_with_http_protocol()
 {
 	let _ = console_log::init_with_level( Level::Trace );
-	info!( "starting test: connect_wrong_scheme" );
+	info!( "starting test: connect_with_http_protocol" );
 	let conn = WsMeta::connect( "http://127.0.0.1:3212/", None ).await;
 
 	assert!( conn.is_ok() );
@@ -273,7 +273,7 @@ assert_eq!( "", ws.protocol() );
  */
 
 
-// Verify close_code method.
+// Verify that closing a closed connection returns an error, for all close methods.
 //
 #[ wasm_bindgen_test ]
 //
@@ -305,7 +305,7 @@ async fn close_code_valid()
 }
 
 
-// Verify close_code method.
+// Verify close_code with an invalid code.
 //
 #[ wasm_bindgen_test ]
 //
@@ -320,7 +320,7 @@ async fn close_code_invalid()
 }
 
 
-// Verify close_code method.
+// Verify close_reason.
 //
 #[ wasm_bindgen_test ]
 //
@@ -335,7 +335,7 @@ async fn close_reason_valid()
 }
 
 
-// Verify close_code method.
+// Verify close_reason with an invalid code.
 //
 #[ wasm_bindgen_test ]
 //
@@ -350,7 +350,7 @@ async fn close_reason_invalid_code()
 }
 
 
-// Verify close_code method.
+// Verify close_reason with a reason string that is too long.
 //
 #[ wasm_bindgen_test ]
 //
