@@ -35,8 +35,8 @@
     `WsErr`. It now looks at the `name` and `message` of what was thrown.
     [#19](https://github.com/najamelan/ws_stream_wasm/issues/19)
   - Documentation: outdated links to pharos and web-sys, the README called the type returned by `into_io`
-    `WsIo`, typos. Document that there is no back pressure, and that the browser drops the messages it receives
-    once the connection is closing.
+    `WsIo`, typos. Document that there is no back pressure, that the browser drops the messages it receives
+    once the connection is closing, and that multithreaded WASM is not supported.
 
 
 ## [0.7.5] - 2025-06-08

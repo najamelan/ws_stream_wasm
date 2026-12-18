@@ -79,12 +79,14 @@ The [integration tests](https://github.com/najamelan/ws_stream_wasm/tree/release
 example directory doesn't currently hold any interesting examples.
 
 The types in this library are `Send` + `Sync` as far as the compiler is concerned. This is so that you can use them with general purpose
-libraries that also work on WASM but that require a connection to be `Send`/`Sync`. Currently WASM has no threads though and most
-underlying types we use aren't `Send`. The solution for the moment is to use [`send_wrapper::SendWrapper`]. This will panic
-if it's ever dereferenced on a different thread than where it's created. You have to consider that the types aren't `Send`, but
-on WASM it's safe to pass them to an API that requires `Send`, because there is not much multi-threading support. Thus passing it to
-the bindgen executor will be fine. However with webworkers you can make extra threads nevertheless. The responsibility is on you
-to assure you don't try to use the Web Api's on different threads.
+libraries that also work on WASM but that require a connection to be `Send`/`Sync`. They aren't really: they hold JavaScript
+objects, like the `WebSocket`, which only exist in the thread (the window or web worker) that created them. We use
+[`send_wrapper::SendWrapper`], which panics when the value is used or dropped on another thread than the one that created it.
+
+**Multithreaded WASM is not supported.** Without threads, which is the default for `wasm32-unknown-unknown`, this is safe.
+With threads (`target_feature = "atomics"`), keep the connection on the thread that created it: using it or dropping it on
+another thread panics. Supporting threads would mean keeping the `WebSocket` in a task on its own thread and talking to it
+through channels, which is not implemented.
 
 The main entrypoint you'll want to use, eg to connect, is [`WsMeta::connect`].
 
