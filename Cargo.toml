@@ -22,7 +22,7 @@ version = "^0.3"
 version = "^0.6"
 
 [dependencies.web-sys]
-features = ["BinaryType", "Blob", "console", "MessageEvent", "WebSocket", "CloseEvent", "DomException"]
+features = ["BinaryType", "Blob", "console", "MessageEvent", "WebSocket", "CloseEvent"]
 version = "^0.3"
 
 [dev-dependencies]

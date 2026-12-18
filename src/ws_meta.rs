@@ -73,15 +73,31 @@ impl WsMeta
 		{
 			Ok(ws) => SendWrapper::new( Rc::new(ws) ),
 
+			// Browsers throw a DOMException, but don't rely on it: something else, eg. an extension that replaces
+			// WebSocket, can throw anything. Don't use the legacy numeric `code` either, it's deprecated and not
+			// there on other errors. Reading it as a number threw in the generated JS glue:
+			// https://github.com/najamelan/ws_stream_wasm/issues/19.
+			//
 			Err(e) =>
 			{
-				let de: &DomException = e.unchecked_ref();
-
-				match de.code()
+				// Reflect::get fails on values that aren't objects, eg. a thrown string.
+				//
+				let property = |key: &str|
 				{
-					DomException::SYNTAX_ERR => return Err( WsErr::InvalidUrl { supplied: url.as_ref().to_string() } ) ,
-					_                        => return Err( WsErr::Unknown(de.message())                             ) ,
+					Reflect::get( &e, &JsValue::from_str(key) )
+
+						.ok()
+						.and_then( |v| v.as_string() )
 				};
+
+
+				if property( "name" ).as_deref() == Some( "SyntaxError" )
+				{
+					return Err( WsErr::InvalidUrl { supplied: url.as_ref().to_string() } );
+				}
+
+
+				return Err( WsErr::Unknown(property("message").unwrap_or_else(|| format!( "{e:?}" ))) );
 			}
 		};
 

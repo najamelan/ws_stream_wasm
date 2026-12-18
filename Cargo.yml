@@ -80,7 +80,6 @@ dependencies:
       - MessageEvent
       - WebSocket
       - CloseEvent
-      - DomException
 
   # private deps
   #

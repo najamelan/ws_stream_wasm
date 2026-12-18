@@ -46,7 +46,7 @@ mod import
 	{
 		async_io_stream      :: { IoStream                                                                 } ,
 		futures              :: { prelude::{ Sink, Stream }, ready, FutureExt, StreamExt                   } ,
-		js_sys               :: { Array, ArrayBuffer, Uint8Array                                           } ,
+		js_sys               :: { Array, ArrayBuffer, Reflect, Uint8Array                                  } ,
 		pharos               :: { Events, Filter, Observable, ObserveConfig, PharErr, SharedPharos         } ,
 		send_wrapper         :: { SendWrapper                                                              } ,
 		std                  :: { cell::RefCell, collections::VecDeque, convert::{ TryFrom, TryInto }, fmt } ,
@@ -54,7 +54,7 @@ mod import
 		thiserror            :: { Error                                                                    } ,
 		wasm_bindgen         :: { closure::Closure, JsCast, JsValue, UnwrapThrowExt                        } ,
 		wasm_bindgen_futures :: { spawn_local                                                              } ,
-		web_sys              :: { *, BinaryType, Blob, CloseEvent as JsCloseEvt, DomException, WebSocket   } ,
+		web_sys              :: { *, BinaryType, Blob, CloseEvent as JsCloseEvt, WebSocket                 } ,
 	};
 }
 

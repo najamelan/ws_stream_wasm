@@ -25,6 +25,10 @@
     never ended, although the docs say so, and a task with the pharos and all its observers leaked for each such
     connection.
   - A failed `WsMeta::connect` logged a warning that the connect future was dropped.
+  - When the `WebSocket` constructor threw something else than a `DOMException` with the legacy numeric `code`,
+    `WsMeta::connect` threw a JS error ("expected a number argument, found undefined") instead of returning a
+    `WsErr`. It now looks at the `name` and `message` of what was thrown.
+    [#19](https://github.com/najamelan/ws_stream_wasm/issues/19)
   - Documentation: outdated links to pharos and web-sys, the README called the type returned by `into_io`
     `WsIo`, typos. Document that there is no back pressure, and that the browser drops the messages it receives
     once the connection is closing.
