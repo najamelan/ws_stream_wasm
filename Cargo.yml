@@ -32,7 +32,6 @@ package:
   description   : A convenience library for using websockets in WASM
   license       : Unlicense
   documentation : https://docs.rs/ws_stream_wasm
-  homepage      : https://github.com/najamelan/ws_stream_wasm
   repository    : https://github.com/najamelan/ws_stream_wasm
   readme        : README.md
   keywords      : [ wasm, websocket, tokio, stream, async ]
@@ -66,9 +65,9 @@ dependencies:
 
   # public dependencies (bump major if changing version numbers here)
   #
-  pharos               : { version: ^0.5                           }
+  pharos               : { version: ^0.6                           }
   futures              : { version: ^0.3, default-features: false  }
-  async_io_stream      : { version: ^0.3, features: [ map_pharos ] }
+  async_io_stream      : { version: ^0.4, features: [ map_pharos ] }
 
   # We expose WebSocket and CloseEvent.
   #
@@ -99,16 +98,15 @@ dependencies:
 dev-dependencies:
 
   # wasm-logger              : ^0.1
-  async_io_stream          : { version: ^0.3, features: [ tokio_io ] }
+  async_io_stream          : { version: ^0.4, features: [ tokio_io ] }
   bytes                    : ^1
   console_error_panic_hook : ^0.1
   console_log              : ^1
   # flexi_logger             : ^0.16
   asynchronous-codec       : { version: ^0.7 }
   # pretty_assertions        : ^0.6
-  getrandom                : { version: ^0.3, features: [wasm_js] }
-  rand                     : ^0.9
-  rand_xoshiro             : ^0.7
+  rand                     : { version: ^0.10, default-features: false }
+  rand_xoshiro             : ^0.8
   serde                    : { version: ^1, features: [ derive ] }
   serde_cbor               : ^0.11
   tokio                    : { version: ^1 }

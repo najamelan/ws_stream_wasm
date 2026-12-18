@@ -17,7 +17,7 @@ use
 	bytes                 :: { Bytes                            } ,
 	futures               :: { sink::SinkExt, stream::StreamExt } ,
 	log                   :: { *                                } ,
-	rand                  :: { RngCore, SeedableRng             } ,
+	rand                  :: { Rng, SeedableRng                 } ,
 	rand_xoshiro          :: { *                                } ,
 	serde                 :: { Deserialize, Serialize           } ,
 	wasm_bindgen::prelude :: { *                                } ,

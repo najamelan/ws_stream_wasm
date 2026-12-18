@@ -114,7 +114,7 @@ impl WsStream
 			// Scope to avoid borrowing across await point.
 			//
 			{
-				match ph.observe_shared( Filter::Pointer(WsEvent::is_closed).into() ).await
+				match ph.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 				{
 					Ok ( events ) => rx = events               ,
 					Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
@@ -389,7 +389,7 @@ impl Sink<WsMessage> for WsStream
 
 					let closer = async move
 					{
-						let mut rx = match ph.observe( Filter::Pointer(WsEvent::is_closed).into() ).await
+						let mut rx = match ph.observe( Filter::Pointer(WsEvent::is_closed).into() )
 						{
 							Ok ( events ) => events                    ,
 							Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.

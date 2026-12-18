@@ -48,7 +48,7 @@ mod import
 		async_io_stream      :: { IoStream                                                                 } ,
 		futures              :: { prelude::{ Sink, Stream }, ready, FutureExt, StreamExt                   } ,
 		js_sys               :: { Array, ArrayBuffer, Uint8Array                                           } ,
-		pharos               :: { Filter, Observable, Observe, ObserveConfig, PharErr, SharedPharos        } ,
+		pharos               :: { Events, Filter, Observable, ObserveConfig, PharErr, SharedPharos         } ,
 		send_wrapper         :: { SendWrapper                                                              } ,
 		std                  :: { cell::RefCell, collections::VecDeque, convert::{ TryFrom, TryInto }, fmt } ,
 		std                  :: { future::Future, io, pin::Pin, rc::Rc, task::{ Context, Poll, Waker }     } ,

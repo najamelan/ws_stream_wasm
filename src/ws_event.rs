@@ -22,7 +22,6 @@ use crate::{ import::*, WsErr };
 ///   // The Filter type comes from the pharos crate.
 ///   //
 ///   let mut evts = ws.observe( Filter::Pointer( WsEvent::is_closed ).into() )
-///      .await
 ///      .expect("observe ws_meta")
 ///   ;
 ///

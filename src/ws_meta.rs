@@ -170,7 +170,7 @@ impl WsMeta
 		// the error event. Either a close event happens, in which case we want to recover the CloseEvent to return it
 		// to the user, or an Open event happens in which case we are happy campers.
 		//
-		let mut evts = pharos.observe( Self::OPEN_CLOSE.into() ).await.expect( "we didn't close pharos" );
+		let mut evts = pharos.observe( Self::OPEN_CLOSE.into() ).expect( "we didn't close pharos" );
 
 
 		// If the connection is closed, return error
@@ -230,7 +230,7 @@ impl WsMeta
 		}
 
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() ).await
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
 			Ok ( events ) => events                    ,
 			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
@@ -274,7 +274,7 @@ impl WsMeta
 		}
 
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() ).await
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
 			Ok ( events ) => events                    ,
 			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
@@ -317,7 +317,7 @@ impl WsMeta
 		}
 
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() ).await
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
 			Ok ( events ) => events                    ,
 			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
@@ -418,7 +418,7 @@ impl Observable<WsEvent> for WsMeta
 	type Error = PharErr;
 
 
-	fn observe( &mut self, options: ObserveConfig<WsEvent> ) -> Observe<'_, WsEvent, Self::Error>
+	fn observe( &mut self, options: ObserveConfig<WsEvent> ) -> Result< Events<WsEvent>, Self::Error >
 	{
 		self.pharos.observe( options )
 	}

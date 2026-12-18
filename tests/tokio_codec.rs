@@ -18,7 +18,7 @@ use {
 	ws_stream_wasm::   { *                     } ,
 	log::              { *                     } ,
 	rand_xoshiro::     { *                     } ,
-	rand::             {  RngCore, SeedableRng } ,
+	rand::             { Rng, SeedableRng      } ,
 	tokio_util::{
 		codec::{ BytesCodec, Framed },
 	},

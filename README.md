@@ -102,7 +102,7 @@ let program = async
 
       .expect_throw( "assume the connection succeeds" );
 
-   let mut evts = ws.observe( ObserveConfig::default() ).await.expect_throw( "observe" );
+   let mut evts = ws.observe( ObserveConfig::default() ).expect_throw( "observe" );
 
    ws.close().await;
 
@@ -139,7 +139,7 @@ let program = async
 
    // The Filter type comes from the pharos crate.
    //
-   let mut evts = ws.observe( Filter::Pointer( WsEvent::is_closed ).into() ).await.expect_throw( "observe" );
+   let mut evts = ws.observe( Filter::Pointer( WsEvent::is_closed ).into() ).expect_throw( "observe" );
 
    ws.close().await;
 

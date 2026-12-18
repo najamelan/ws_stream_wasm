@@ -19,14 +19,14 @@ wasm-bindgen-futures = "^0.4"
 
 [dependencies.async_io_stream]
 features = ["map_pharos"]
-version = "^0.3"
+version = "^0.4"
 
 [dependencies.futures]
 default-features = false
 version = "^0.3"
 
 [dependencies.pharos]
-version = "^0.5"
+version = "^0.6"
 
 [dependencies.web-sys]
 features = ["BinaryType", "Blob", "console", "MessageEvent", "WebSocket", "CloseEvent", "DomException"]
@@ -36,21 +36,20 @@ version = "^0.3"
 bytes = "^1"
 console_error_panic_hook = "^0.1"
 console_log = "^1"
-rand = "^0.9"
-rand_xoshiro = "^0.7"
+rand_xoshiro = "^0.8"
 serde_cbor = "^0.11"
 wasm-bindgen-test = "^0.3"
 
 [dev-dependencies.async_io_stream]
 features = ["tokio_io"]
-version = "^0.3"
+version = "^0.4"
 
 [dev-dependencies.asynchronous-codec]
 version = "^0.7"
 
-[dev-dependencies.getrandom]
-features = ["wasm_js"]
-version = "^0.3"
+[dev-dependencies.rand]
+default-features = false
+version = "^0.10"
 
 [dev-dependencies.serde]
 features = ["derive"]
@@ -82,7 +81,6 @@ description = "A convenience library for using websockets in WASM"
 documentation = "https://docs.rs/ws_stream_wasm"
 edition = "2024"
 exclude = ["tests", "examples"]
-homepage = "https://github.com/najamelan/ws_stream_wasm"
 keywords = ["wasm", "websocket", "tokio", "stream", "async"]
 license = "Unlicense"
 name = "ws_stream_wasm"

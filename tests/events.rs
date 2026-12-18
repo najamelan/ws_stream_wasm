@@ -33,7 +33,7 @@ async fn close_events()
 	let _ = console_log::init_with_level( Level::Trace );
 	info!( "starting test: close_events" );
 	let     (mut ws, _wsio) = WsMeta::connect( URL, None ).await.expect_throw( "Could not create websocket" );
-	let mut evts            = ws.observe( ObserveConfig::default() ).await.expect( "observe" );
+	let mut evts            = ws.observe( ObserveConfig::default() ).expect( "observe" );
 
 	ws.close().await.expect_throw( "close ws" );
 
