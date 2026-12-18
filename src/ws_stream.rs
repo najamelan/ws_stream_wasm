@@ -101,27 +101,22 @@ impl WsStream
 		// When the connection closes, we need to verify if there are any tasks
 		// waiting on poll_next. We need to wake them up.
 		//
-		let ph    = pharos.clone();
+		// Observe here rather than in the task: the task must not keep a clone of pharos. When WsStream is dropped,
+		// it removes the callbacks, so the Closed event never comes. When WsMeta is dropped too, pharos is dropped,
+		// which ends rx, so this task ends, as do the event streams of the observers.
+		//
+		let mut rx = match pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
+		{
+			Ok ( events ) => events                    ,
+			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
+		};
+
 		let wake  = waker.clone();
 		let swake = sink_waker.clone();
 
 
 		let wake_on_close = async move
 		{
-			let mut rx;
-
-
-			// Scope to avoid borrowing across await point.
-			//
-			{
-				match ph.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
-				{
-					Ok ( events ) => rx = events               ,
-					Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
-				}
-			}
-
-
 			rx.next().await;
 
 			if let Some(w) = &*wake.borrow() { w.wake_by_ref(); }
