@@ -1,4 +1,4 @@
-use crate::{ import::*, notify, CloseEvent, WsErr, WsEvent, WsState, WsStream };
+use crate::{ import::*, notify, CloseEvent, WsErr, WsEvent, WsState, WsStream, NORMAL_CLOSURE };
 
 
 /// The meta data related to a websocket. Allows access to the methods on the WebSocket API.
@@ -214,7 +214,8 @@ impl WsMeta
 
 
 
-	/// Close the socket. The future will resolve once the socket's state has become `WsState::CLOSED`.
+	/// Close the socket with close code 1000 (normal closure). The future will resolve once the socket's state has
+	/// become `WsState::CLOSED`.
 	/// See: [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close)
 	//
 	pub async fn close( &self ) -> Result<CloseEvent, WsErr>
@@ -226,11 +227,11 @@ impl WsMeta
 
 			_ =>
 			{
-				// This can not throw normally, because the only errors the API can return is if we use a code or
-				// a reason string, which we don't.
+				// This can not throw, because the only errors the API can return are for an invalid code or a reason
+				// string that is too long, and 1000 is valid.
 				// See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close#Exceptions_thrown).
 				//
-				self.ws.close().unwrap_throw();
+				self.ws.close_with_code( NORMAL_CLOSURE ).unwrap_throw();
 
 				// Notify Observers
 				//

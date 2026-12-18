@@ -10,8 +10,7 @@ use crate::{ import::*, * };
 ///
 /// Since this implements [`Sink`], it has to have a close method. This method will call the
 /// web api [`WebSocket.close`](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close)
-/// without parameters. Eg. a default value of `1005` will be assumed for the close code. The
-/// situation is the same when dropping without calling close.
+/// with close code 1000 (normal closure) and no reason. Dropping without calling close does the same.
 ///
 /// **Warning**: This object holds the callbacks needed to receive events from the browser.
 /// If you drop it before the close event was emitted, you will no longer receive events. Thus,
@@ -208,9 +207,9 @@ impl Drop for WsStream
 			_ =>
 			{
 				// This can't fail. Only exceptions are related to invalid
-				// close codes and reason strings to long.
+				// close codes and reason strings to long, and 1000 is valid.
 				//
-				self.ws.close().expect( "WsStream::drop - close ws socket" );
+				self.ws.close_with_code( NORMAL_CLOSURE ).expect( "WsStream::drop - close ws socket" );
 
 				// Notify Observers. This event is not emitted by the websocket API.
 				//
@@ -359,9 +358,9 @@ impl Sink<WsMessage> for WsStream
 		//
 		if state == WsState::Connecting || state == WsState::Open
 		{
-			// Can't fail
+			// Can't fail, 1000 is a valid close code.
 			//
-			self.ws.close().unwrap_throw();
+			self.ws.close_with_code( NORMAL_CLOSURE ).unwrap_throw();
 
 			notify( self.pharos.clone(), WsEvent::Closing );
 		}

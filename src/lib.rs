@@ -62,6 +62,11 @@ mod import
 use import::*;
 
 
+/// Close code 1000 (normal closure) from RFC 6455, sent when closing without a code. Without one, the remote sees
+/// 1005 (no status received).
+//
+pub(crate) const NORMAL_CLOSURE: u16 = 1000;
+
 
 /// Helper function to reduce code bloat
 //

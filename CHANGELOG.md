@@ -16,6 +16,8 @@
     aren't.
   - **BREAKING_CHANGE**: update async_io_stream to 0.4, the type returned by `WsStream::into_io`. It no longer
     passes on empty websocket messages as an empty read, which meant the end of the stream to the reader.
+  - `WsMeta::close`, closing `WsStream` (also through `into_io`) and dropping it send close code 1000 (normal
+    closure). They used to close without a code, which the remote sees as 1005 (no status received).
 
 ### Fixed
 
