@@ -10,26 +10,24 @@ wasm_bindgen_test_configure!( run_in_browser );
 // Tests send to an echo server which just bounces back all data.
 //
 // ✔ Frame with a BytesCodec and verify that a round trip returns identical data
-// ✔ Send 1MB data in a custom struct serialized with cbor_codec
+// ✔ Frame with a LengthDelimitedCodec, including a frame that arrives in many reads
 //
 use {
-	wasm_bindgen::prelude::{ * }                 ,
-	wasm_bindgen_test::{ *                     } ,
-	ws_stream_wasm::   { *                     } ,
-	log::              { *                     } ,
-	rand_xoshiro::     { *                     } ,
-	rand::             { Rng, SeedableRng      } ,
+	wasm_bindgen::prelude::{ * }             ,
+	wasm_bindgen_test::{ *                 } ,
+	ws_stream_wasm::   { *                 } ,
+	log::              { *                 } ,
+	rand_xoshiro::     { *                 } ,
+	rand::             {  Rng, SeedableRng } ,
 	tokio_util::{
-		codec::{ BytesCodec, Framed },
+		codec::{ BytesCodec, Framed, LengthDelimitedCodec },
 	},
 	bytes::{ Bytes },
 	futures::{
 		stream::{ StreamExt },
 		sink::SinkExt,
 	},
-	serde::           { Serialize, Deserialize } ,
-	tokio_serde_cbor::{ Codec                  } ,
-	async_io_stream:: { IoStream               } ,
+	async_io_stream::{ IoStream },
 	// web_sys               :: { console::log_1 as dbg               } ,
 };
 
@@ -125,58 +123,32 @@ async fn echo( name: &str, size: usize, data: Bytes )
 
 
 
-/////////////////////
-// With serde-cbor //
-/////////////////////
-#[ derive( Debug, Clone, Serialize, Deserialize, PartialEq, Eq ) ]
-//
-struct Data
-{
-	hello: String   ,
-	data : Vec<u32> ,
-	num  : u64      ,
-}
-
-
-
-// Verify that a round trip to an echo server generates identical data. This test includes a big (1MB)
-// piece of data.
+//////////////////////////////
+// With LengthDelimitedCodec //
+//////////////////////////////
+// Verify that a round trip to an echo server generates identical frames, including a big (4MB) one
+// that arrives in many reads.
 //
 #[ wasm_bindgen_test( async ) ]
 //
-async fn data_integrity_cbor()
+async fn data_integrity_length_delimited()
 {
 	// It's normal for this to fail, since different tests run in the same module and we can only
 	// set the logger once. Since we don't know which test runs first, we ignore the Result.
 	// Logging will only show up in the browser, not in wasm-pack test --headless.
 	//
 	let _ = console_log::init_with_level( Level::Trace );
-	info!( "starting test: data_integrity_cbor" );
-
-
-	let dataset: Vec<Data> = vec!
+	info!( "starting test: data_integrity_length_delimited" );
+	let big    : Vec<u8> = (0..4_096_000_u32).map( |i| (i % 251) as u8 ).collect();
+	let dataset: Vec<Bytes> = vec!
 	[
-		Data
-		{
-			hello: "Hello CBOR - basic".to_string() ,
-			data : vec![0, 33245, 3, 36]            ,
-			num  : 3948594                          ,
-		},
-
-		// Test with something big
-		//
-		Data
-		{
-			hello: "Hello CBOR - 1MB data".to_string() ,
-			data : vec![1; 1_024_000]                  ,
-			num  : 3948595                             ,
-		},
+		Bytes::from_static( b"Hello length delimited - basic" ) ,
+		Bytes::from       ( big                               ) ,
 	];
-
 
 	for data in dataset
 	{
-		echo_cbor( data ).await;
+		echo_length_delimited( data ).await;
 	}
 }
 
@@ -184,18 +156,18 @@ async fn data_integrity_cbor()
 
 // Send data to an echo server and verify that what returns is exactly the same
 //
-async fn echo_cbor( data: Data )
+async fn echo_length_delimited( data: Bytes )
 {
-	info!( "   Enter echo_cbor: {}", &data.hello );
-	let (_ws, wsio) = connect().await;
-	let codec: Codec<Data, Data> = Codec::new().packed( true );
+	info!( "   Enter echo_length_delimited: {} bytes", data.len() );
+	let (_ws, wsio)      = connect().await;
+	let codec            = LengthDelimitedCodec::builder().max_frame_length( 8 * 1024 * 1024 ).new_codec();
 	let (mut tx, mut rx) = Framed::new( wsio, codec ).split();
 
 	tx.send( data.clone() ).await.expect_throw( "Failed to write to websocket" );
 
 	let msg = rx.next().await.expect_throw( "read message" ).expect_throw( "msg" );
 
-	assert_eq!( data, msg );
+	assert_eq!( data, msg.freeze() );
 
 	tx.close().await.expect_throw( "close" );
 }

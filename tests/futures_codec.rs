@@ -19,7 +19,6 @@ use
 	log                   :: { *                                } ,
 	rand                  :: { Rng, SeedableRng                 } ,
 	rand_xoshiro          :: { *                                } ,
-	serde                 :: { Deserialize, Serialize           } ,
 	wasm_bindgen::prelude :: { *                                } ,
 	wasm_bindgen_test     :: { *                                } ,
 	ws_stream_wasm        :: { *                                } ,
@@ -121,17 +120,6 @@ async fn echo( name: &str, size: usize, data: Bytes )
 /////////////////////
 // With LinesCodec //
 /////////////////////
-#[ derive( Debug, Clone, Serialize, Deserialize, PartialEq, Eq ) ]
-//
-struct Data
-{
-	hello: String   ,
-	data : Vec<u32> ,
-	num  : u64      ,
-}
-
-
-
 // Verify that a round trip to an echo server generates identical data.
 //
 #[ wasm_bindgen_test( async ) ]
