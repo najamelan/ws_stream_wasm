@@ -4,23 +4,26 @@ package:
   #
   # - last check for all TODO, FIXME, expect, unwrap.
   # - recheck log statements (informative, none left that were just for development, ...)
-  # - `cargo +nightly doc` and re-read and final polish of documentation.
+  # - `cargo +nightly doc --no-deps --all-features --open` and re-read and final polish of documentation.
   #
   # - Update CHANGELOG.md.
   # - Update version numbers in Cargo.yml, Cargo.toml, install section of readme.
   #
-  # - `cargo update --aggressive --verbose`
+  # - `caf` (format with the structural rustfmt fork, see CONTRIBUTING.md) and review the diff.
+  # - `touch **.rs && ci/clippy.bash` with nightly (the target is wasm32, see .cargo/config.toml)
+  # - `cargo update`
   # - `cargo outdated --root-deps-only`
   # - `cargo +nightly udeps --all-targets --all-features`
-  # - `cargo clippy --tests --examples --benches --all-features`
   # - `cargo audit`
   # - `cargo crev crate verify --show-all --recursive` and review.
-  # - 'cargo test --all-targets --all-features'
+  # - start the echo servers of ws_stream_tungstenite (see ci/server.bash), then the Firefox lines of
+  #   `ci/test.bash` (locally not Chrome: it can use the desktop keyring). Also test with the default features,
+  #   for the TLS test, which needs a TLS server on port 8443.
   #
   # - push dev and verify CI result
   # - `cargo test` on dependent crates
   #
-  # - cargo publish
+  # - `cargo publish`
   # - `git checkout release && git merge dev --no-ff`
   # - `git tag x.x.x` with version number.
   # - `git push && git push --tags`
