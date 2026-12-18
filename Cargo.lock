@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "async_io_stream"
-version = "0.4.0"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f01979fd17e5328bf5bf63373c9174d862d6b7b1a9ccd9940bebee978a06be05"
+checksum = "271de5d79c55cdaa0d025432ea0ea85c29fd20df538c4fb1751ef355150de082"
 dependencies = [
  "futures",
  "pharos",
