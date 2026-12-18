@@ -1,11 +1,4 @@
 # Auto-generated from "Cargo.yml"
-[badges]
-[badges.maintenance]
-status = "actively-developed"
-
-[badges.travis-ci]
-repository = "najamelan/ws_stream_wasm"
-
 [build-dependencies]
 rustc_version = "^0.4"
 

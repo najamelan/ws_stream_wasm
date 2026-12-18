@@ -44,12 +44,6 @@ package:
         all-features: true
         targets     : [] # should be wasm, but that's not available.
 
-badges:
-
-  maintenance : { status     : actively-developed       }
-  travis-ci   : { repository : najamelan/ws_stream_wasm }
-
-
 features:
 
   default: [not_ci]

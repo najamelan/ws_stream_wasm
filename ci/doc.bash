@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 
-# Only run on nightly.
+# Only works on nightly, because of doc_cfg.
 
 # fail fast
 #
@@ -10,11 +10,8 @@ set -e
 #
 set -x
 
-export RUSTFLAGS="-D warnings"
-
+export RUSTDOCFLAGS="-D warnings"
 
 cargo doc --all-features --no-deps
 
-# doc tests aren't working on wasm for now...
-#
-# cargo test --doc --all-features --target wasm32-unknown-unknown
+# Doc tests aren't run: they weren't working on wasm (not checked again since).

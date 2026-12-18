@@ -10,6 +10,7 @@ set -x
 
 export RUSTFLAGS="-D warnings"
 
-cargo clean
-cargo +nightly clippy --tests --examples --benches --all-features --target wasm32-unknown-unknown -- -D warnings
-
+# .cargo/config.toml sets the target to wasm32-unknown-unknown.
+#
+cargo clippy --tests --examples --benches --all-features -- -D warnings
+cargo clippy --tests --examples --benches --no-default-features -- -D warnings
