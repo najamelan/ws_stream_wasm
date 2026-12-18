@@ -5,7 +5,7 @@ use crate::{ import::*, notify, CloseEvent, WsErr, WsEvent, WsState, WsStream };
 /// This is split from the `Stream`/`Sink` so you can pass the latter to a combinator whilst
 /// continuing to use this API.
 ///
-/// A `WsMeta` instance is observable through the [`pharos::Observable`](https://docs.rs/pharos/0.4.3/pharos/trait.Observable.html)
+/// A `WsMeta` instance is observable through the [`pharos::Observable`]
 /// trait. The type of event is [WsEvent]. In the case of a Close event, there will be additional information included
 /// as a [CloseEvent].
 ///
@@ -355,7 +355,7 @@ impl WsMeta
 	}
 
 
-	/// Access the wrapped [web_sys::WebSocket](https://docs.rs/web-sys/0.3.25/web_sys/struct.WebSocket.html) directly.
+	/// Access the wrapped [`web_sys::WebSocket`] directly.
 	///
 	/// _ws_stream_wasm_ tries to expose all useful functionality through an idiomatic rust API, so hopefully
 	/// you won't need this, however if I missed something, you can.

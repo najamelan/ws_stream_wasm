@@ -64,10 +64,11 @@ Please check out the [changelog](https://github.com/najamelan/ws_stream_wasm/blo
 
 ### Dependencies
 
-This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
+This crate has few dependencies. Cargo will automatically handle its dependencies for you.
 
-There is one optional features. The `tokio_io` features causes the `WsIo` returned from [`WsStream::into_io`] to implement the
-tokio version of AsyncRead/AsyncWrite.
+There is one optional feature. The `tokio_io` feature causes the `IoStream` returned from [`WsStream::into_io`] to implement
+the tokio version of `AsyncRead`/`AsyncWrite`. The default feature `not_ci` only turns on a test that needs a TLS server
+(see [Testing](#testing)).
 
 
 ## Usage
