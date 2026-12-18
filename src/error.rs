@@ -4,9 +4,9 @@ use crate::{ import::*, CloseEvent };
 
 
 /// The error type for errors happening in `ws_stream_wasm`.
-///
 //
-#[ derive( Debug, Error, Clone, PartialEq, Eq ) ] #[ non_exhaustive ]
+#[ derive( Debug, Error, Clone, PartialEq, Eq ) ]
+#[ non_exhaustive ]
 //
 pub enum WsErr
 {
@@ -18,7 +18,7 @@ pub enum WsErr
 	{
 		/// The user supplied value that is invalid.
 		//
-		supplied: u16
+		supplied: u16,
 	},
 
 	/// When trying to send and [WsState](crate::WsState) is anything but [WsState::Open](crate::WsState::Open) this error is returned.
@@ -36,7 +36,7 @@ pub enum WsErr
 	{
 		/// The user supplied value that is invalid.
 		//
-		supplied: String
+		supplied: String,
 	},
 
 	/// An invalid close code was given to a close method. For valid close codes, please see:
@@ -48,9 +48,8 @@ pub enum WsErr
 	{
 		/// The user supplied value that is invalid.
 		//
-		supplied: u16
+		supplied: u16,
 	},
-
 
 	/// The reason string given to a close method is longer than 123 bytes, please see:
 	/// [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close).
@@ -58,7 +57,6 @@ pub enum WsErr
 	#[ error( "The reason string given to a close method is to long." ) ]
 	//
 	ReasonStringToLong,
-
 
 	/// Failed to connect to the server.
 	//
@@ -68,9 +66,8 @@ pub enum WsErr
 	{
 		/// The close event that might hold extra code and reason information.
 		//
-		event: CloseEvent
+		event: CloseEvent,
 	},
-
 
 	/// When converting the JavaScript Message into a WsMessage, it's possible that
 	/// a String message doesn't convert correctly as Js does not guarantee that
@@ -79,7 +76,6 @@ pub enum WsErr
 	#[ error( "Received a String message that couldn't be decoded to valid UTF-8" ) ]
 	//
 	InvalidEncoding,
-
 
 	/// When converting the JavaScript Message into a WsMessage, it's not possible to
 	/// convert Blob type messages, as Blob is a streaming type, that needs to be read
@@ -93,7 +89,6 @@ pub enum WsErr
 	//
 	CantDecodeBlob,
 
-
 	/// When converting the JavaScript Message into a WsMessage, the data type was neither
 	/// `Arraybuffer`, `String` nor `Blob`. This should never happen. If it does, please
 	/// try to make a reproducible example and file an issue.
@@ -104,10 +99,8 @@ pub enum WsErr
 	//
 	UnknownDataType,
 
-    /// Fallback for unknown errors.
-    #[error("`{0}`")]
-    //
-    Unknown(String),
+	/// Fallback for unknown errors.
+	#[ error( "`{0}`" ) ]
+	//
+	Unknown( String ),
 }
-
-

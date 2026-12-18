@@ -65,8 +65,9 @@ pub enum WsEvent
 	/// when an incoming message can not be converted to Rust types, eg. a String message with invalid
 	/// encoding.
 	//
-	WsErr( WsErr )
+	WsErr( WsErr ),
 }
+
 
 
 impl WsEvent
@@ -79,6 +80,7 @@ impl WsEvent
 		matches!( self, Self::Open )
 	}
 
+
 	/// Predicate indicating whether this is a [WsEvent::Error] event. Can be used as a filter for the
 	/// event stream obtained with [`pharos::Observable::observe`] on [`WsMeta`](crate::WsMeta).
 	//
@@ -86,6 +88,7 @@ impl WsEvent
 	{
 		matches!( self, Self::Error )
 	}
+
 
 	/// Predicate indicating whether this is a [WsEvent::Closing] event. Can be used as a filter for the
 	/// event stream obtained with [`pharos::Observable::observe`] on [`WsMeta`](crate::WsMeta).
@@ -95,6 +98,7 @@ impl WsEvent
 		matches!( self, Self::Closing )
 	}
 
+
 	/// Predicate indicating whether this is a [WsEvent::Closed] event. Can be used as a filter for the
 	/// event stream obtained with [`pharos::Observable::observe`] on [`WsMeta`](crate::WsMeta).
 	//
@@ -102,6 +106,7 @@ impl WsEvent
 	{
 		matches!( self, Self::Closed(_) )
 	}
+
 
 	/// Predicate indicating whether this is a [WsEvent::WsErr] event. Can be used as a filter for the
 	/// event stream obtained with [`pharos::Observable::observe`] on [`WsMeta`](crate::WsMeta).
@@ -115,10 +120,9 @@ impl WsEvent
 
 
 /// An event holding information about how/why the connection was closed.
-///
+//
 // We use this wrapper because the web_sys version isn't Send and pharos requires events
 // to be Send.
-//
 #[ derive( Clone, Debug, PartialEq, Eq ) ]
 //
 pub struct CloseEvent
@@ -140,19 +144,16 @@ pub struct CloseEvent
 }
 
 
+
 impl From<JsCloseEvt> for CloseEvent
 {
 	fn from( js_evt: JsCloseEvt ) -> Self
 	{
 		Self
 		{
-			code     : js_evt.code     () ,
-			reason   : js_evt.reason   () ,
+			code     : js_evt.code()      ,
+			reason   : js_evt.reason()    ,
 			was_clean: js_evt.was_clean() ,
 		}
 	}
 }
-
-
-
-
