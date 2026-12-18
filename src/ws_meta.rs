@@ -142,10 +142,14 @@ impl WsMeta
 		// We therefore use a guard to be responsible for unregistering the callbacks until the `WsStream` is
 		// constructed.
 		//
-		let guard = {
+		let mut guard = {
 			struct Guard<'lt>
 			{
 				ws: &'lt WebSocket,
+
+				// False when the connection failed: then it's already closed, and the future wasn't dropped.
+				//
+				cancelled: bool,
 			}
 
 
@@ -156,13 +160,17 @@ impl WsMeta
 					self.ws.set_onopen( None );
 					self.ws.set_onclose( None );
 					self.ws.set_onerror( None );
-					self.ws.close().unwrap_throw(); // cannot throw without code and reason.
-					log::warn!( "WsMeta::connect future was dropped while connecting to: {}.", self.ws.url() );
+
+					if self.cancelled
+					{
+						self.ws.close().unwrap_throw(); // cannot throw without code and reason.
+						log::warn!( "WsMeta::connect future was dropped while connecting to: {}.", self.ws.url() );
+					}
 				}
 			}
 
 
-			Guard { ws: &ws }
+			Guard { ws: &ws, cancelled: true }
 		};
 
 
@@ -177,6 +185,7 @@ impl WsMeta
 		//
 		if let Some( WsEvent::Closed(evt) ) = evts.next().await
 		{
+			guard.cancelled = false;
 			return Err( WsErr::ConnectionFailed { event: evt } );
 		}
 
