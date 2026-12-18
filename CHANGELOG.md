@@ -5,9 +5,31 @@
   [Unreleased]: https://github.com/najamelan/ws_stream_wasm/compare/release...dev
 
 
-## [0.7.5] - 2023-01-29
+## [0.8.0] - 2026-12-18
 
-  [0.7.5]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.3...0.7.4
+  [0.8.0]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.5...0.8.0
+
+### Changed
+
+  - **BREAKING_CHANGE**: update pharos to 0.6. `observe` is no longer async: remove the `.await` after
+    `ws.observe( ... )`. Events sent between calling `observe` and awaiting it used to be missed, now they
+    aren't.
+  - **BREAKING_CHANGE**: update async_io_stream to 0.4, the type returned by `WsStream::into_io`. It no longer
+    passes on empty websocket messages as an empty read, which meant the end of the stream to the reader.
+
+### Fixed
+
+  - When `WsStream` and `WsMeta` were dropped before the connection was closed, the event streams of observers
+    never ended, although the docs say so, and a task with the pharos and all its observers leaked for each such
+    connection.
+  - A failed `WsMeta::connect` logged a warning that the connect future was dropped.
+  - Documentation: outdated links to pharos and web-sys, the README called the type returned by `into_io`
+    `WsIo`, typos.
+
+
+## [0.7.5] - 2025-06-08
+
+  [0.7.5]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.4...0.7.5
   
 ### Fixed
   - Don't panick when receiving an unknown error from the browser (thanks @gibbz00)

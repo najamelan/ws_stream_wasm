@@ -48,14 +48,14 @@ With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
 ```yaml
 dependencies:
 
-  ws_stream_wasm: ^0.7
+  ws_stream_wasm: ^0.8
 ```
 
 In Cargo.toml:
 ```toml
 [dependencies]
 
-   ws_stream_wasm = "0.7"
+   ws_stream_wasm = "0.8"
 ```
 
 ### Upgrade
