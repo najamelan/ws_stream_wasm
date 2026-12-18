@@ -27,7 +27,6 @@ version = "^0.3"
 
 [dev-dependencies]
 bytes = "^1"
-console_error_panic_hook = "^0.1"
 console_log = "^1"
 rand_xoshiro = "^0.8"
 wasm-bindgen-test = "^0.3"

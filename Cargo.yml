@@ -97,7 +97,6 @@ dev-dependencies:
   # wasm-logger              : ^0.1
   async_io_stream          : { version: ^0.4, features: [ tokio_io ] }
   bytes                    : ^1
-  console_error_panic_hook : ^0.1
   console_log              : ^1
   # flexi_logger             : ^0.16
   asynchronous-codec       : { version: ^0.7 }
