@@ -24,6 +24,8 @@ WebSockets, check out [ws_stream_tungstenite](https://crates.io/crates/ws_stream
 
 **missing features:**
 - no automatic reconnect
+- no back pressure: the browser API doesn't have any. Sending doesn't wait until the data is sent, and received
+  messages are queued until you read them. See [`WsStream`].
 - not all features are thoroughly tested. Notably, I have little use for extensions and sub-protocols. Tungstenite,
   which I use for the server end (and for automated testing) doesn't support these, making it hard to write unit tests.
 

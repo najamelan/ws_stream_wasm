@@ -17,6 +17,16 @@ use crate::{ import::*, * };
 /// observers will never receive a `Close` event. Drop will issue a `Closing` event and this
 /// will be the very last event observers receive. The event streams will end if `WsMeta` is also dropped.
 ///
+/// Once the connection is closing, the browser drops the messages it still receives (see the
+/// [WebSockets Standard](https://websockets.spec.whatwg.org/), "Feedback from the protocol"), so the stream ends as
+/// soon as the messages received before are read.
+///
+/// ## Back pressure
+///
+/// The browser API has none. Sending doesn't wait until the browser has sent the data:
+/// [`WsMeta::buffered_amount`](crate::WsMeta::buffered_amount) tells how much is still waiting. Received
+/// messages are queued without a limit until you read them.
+///
 /// See the [integration tests](https://github.com/najamelan/ws_stream_wasm/blob/release/tests/futures_codec.rs)
 /// if you need an example.
 //

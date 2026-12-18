@@ -26,7 +26,8 @@
     connection.
   - A failed `WsMeta::connect` logged a warning that the connect future was dropped.
   - Documentation: outdated links to pharos and web-sys, the README called the type returned by `into_io`
-    `WsIo`, typos.
+    `WsIo`, typos. Document that there is no back pressure, and that the browser drops the messages it receives
+    once the connection is closing.
 
 
 ## [0.7.5] - 2025-06-08
