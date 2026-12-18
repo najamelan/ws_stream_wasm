@@ -10,15 +10,16 @@ wasm_bindgen_test_configure!( run_in_browser );
 //
 // ✔ Verify close events are emitted.
 // ✔ Dropping WsStream and WsMeta ends the event streams of observers.
+// ✔ Events arrive in order at a bounded observer that is full.
 //
 use {
-	futures::prelude::     { *               }        ,
-	futures::future::      {  select, Either }        ,
-	wasm_bindgen::prelude::{ *               }        ,
-	wasm_bindgen_test::{ *                          } ,
-	log::              { *                          } ,
-	ws_stream_wasm::   { *                          } ,
-	pharos::           {  ObserveConfig, Observable } ,
+	futures::prelude::     { *               }                 ,
+	futures::future::      {  select, Either }                 ,
+	wasm_bindgen::prelude::{ *               }                 ,
+	wasm_bindgen_test::{ *                                   } ,
+	log::              { *                                   } ,
+	ws_stream_wasm::   { *                                   } ,
+	pharos::           {  Channel, ObserveConfig, Observable } ,
 	// web_sys               :: { console::log_1 as dbg } ,
 };
 
@@ -88,4 +89,33 @@ async fn drop_ends_events()
 		Either::Left ( (evt, _) ) => assert!( evt.is_none(), "unexpected event: {evt:?}" ) ,
 		Either::Right( _        ) => panic!( "the event stream didn't end" )               ,
 	}
+}
+
+
+
+// Every event is sent from its own task. With a bounded observer that is full, Closed must still come after
+// Closing.
+//
+#[ wasm_bindgen_test ]
+//
+async fn event_order_bounded()
+{
+	let _ = console_log::init_with_level( Level::Trace );
+	info!( "starting test: event_order_bounded" );
+	let     (mut ws, _wsio) = WsMeta::connect( URL, None ).await.expect_throw( "Could not create websocket" );
+	let mut evts            = ws.observe( ObserveConfig::from(Channel::Bounded(1)) ).expect( "observe" );
+
+	// close waits for Closed, which waits until the observer has room, so close in another task.
+	//
+	wasm_bindgen_futures::spawn_local( async move
+	{
+		ws.close().await.expect_throw( "close ws" );
+	});
+
+	// Give both events time to be sent while the observer is full.
+	//
+	sleep(500).await;
+
+	assert!( evts.next().await.unwrap_throw().is_closing() );
+	assert!( evts.next().await.unwrap_throw().is_closed()  );
 }
