@@ -5,7 +5,7 @@
   [Unreleased]: https://github.com/najamelan/ws_stream_wasm/compare/release...dev
 
 
-## [0.8.0] - 2026-12-18
+## [0.8.0] - 2026-12-19
 
   [0.8.0]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.5...0.8.0
 
