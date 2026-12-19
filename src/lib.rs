@@ -1,11 +1,8 @@
-#![cfg_attr( nightly, feature(doc_cfg) )]
-#![cfg_attr( nightly, cfg_attr( nightly, doc = include_str!("../README.md") ))]
-#![doc = ""] // empty doc line to handle missing doc warning when the feature is missing.
-
-#![ doc    ( html_root_url = "https://docs.rs/ws_stream_wasm"            ) ]
-#![ forbid ( unsafe_code                                                 ) ]
-#![ allow  ( clippy::suspicious_else_formatting, clippy::needless_return ) ]
-
+#![ cfg_attr( nightly, feature(doc_cfg)                                   ) ]
+#![ doc = include_str!( "../README.md" )                                    ]
+#![ doc     ( html_root_url = "https://docs.rs/ws_stream_wasm"            ) ]
+#![ forbid  ( unsafe_code                                                 ) ]
+#![ allow   ( clippy::suspicious_else_formatting, clippy::needless_return ) ]
 
 #![ warn
 (
@@ -22,8 +19,6 @@
 	variant_size_differences      ,
 )]
 
-
-
 mod error        ;
 mod ws_event     ;
 mod ws_message   ;
@@ -35,7 +30,7 @@ mod ws_stream_io ;
 pub use
 {
 	error        :: { WsErr               } ,
-	ws_event     :: { WsEvent, CloseEvent } ,
+	ws_event     :: { CloseEvent, WsEvent } ,
 	ws_message   :: { WsMessage           } ,
 	ws_meta      :: { WsMeta              } ,
 	ws_state     :: { WsState             } ,
@@ -49,23 +44,29 @@ mod import
 {
 	pub(crate) use
 	{
-		futures              :: { prelude::{ Stream, Sink }, ready, StreamExt, FutureExt                         } ,
-		std                  :: { io, collections::VecDeque, fmt, task::{ Context, Waker, Poll }, future::Future } ,
-		std                  :: { rc::Rc, cell::{ RefCell }, pin::Pin, convert::{ TryFrom, TryInto }             } ,
-		js_sys               :: { ArrayBuffer, Uint8Array                                                        } ,
-		wasm_bindgen         :: { closure::Closure, JsCast, JsValue, UnwrapThrowExt                              } ,
-		web_sys              :: { *, BinaryType, Blob, WebSocket, CloseEvent as JsCloseEvt, DomException         } ,
-		js_sys               :: { Array                                                                          } ,
-		pharos               :: { SharedPharos, PharErr, Observable, Observe, Filter, ObserveConfig,             } ,
-		wasm_bindgen_futures :: { spawn_local                                                                    } ,
-		async_io_stream      :: { IoStream                                                                       } ,
-		thiserror            :: { Error                                                                          } ,
-		send_wrapper         :: { SendWrapper                                                                    } ,
+		async_io_stream      :: { IoStream                                                                 } ,
+		futures              :: { prelude::{ Sink, Stream }, ready, FutureExt, StreamExt                   } ,
+		js_sys               :: { Array, ArrayBuffer, Reflect, Uint8Array                                  } ,
+		pharos               :: { Events, Filter, Observable, ObserveConfig, PharErr, SharedPharos         } ,
+		send_wrapper         :: { SendWrapper                                                              } ,
+		std                  :: { cell::RefCell, collections::VecDeque, convert::{ TryFrom, TryInto }, fmt } ,
+		std                  :: { future::Future, io, pin::Pin, rc::Rc, task::{ Context, Poll, Waker }     } ,
+		thiserror            :: { Error                                                                    } ,
+		wasm_bindgen         :: { closure::Closure, JsCast, JsValue, UnwrapThrowExt                        } ,
+		wasm_bindgen_futures :: { spawn_local                                                              } ,
+		web_sys              :: { *, BinaryType, Blob, CloseEvent as JsCloseEvt, WebSocket                 } ,
 	};
 }
 
 
 use import::*;
+
+
+/// Close code 1000 (normal closure) from RFC 6455, sent when closing without a code. Without one, the remote sees
+/// 1005 (no status received).
+//
+pub(crate) const NORMAL_CLOSURE: u16 = 1000;
+
 
 /// Helper function to reduce code bloat
 //
@@ -73,10 +74,14 @@ pub(crate) fn notify( pharos: SharedPharos<WsEvent>, evt: WsEvent )
 {
 	let notify = async move
 	{
-		pharos.notify( evt ).await
+		pharos
 
-			.map_err( |e| unreachable!( "{:?}", e ) ).unwrap(); // only happens if we closed it.
+			.notify(evt)
+			.await
+			.map_err( |e| unreachable!( "{:?}", e ) )
+			.unwrap(); // only happens if we closed it.
 	};
+
 
 	spawn_local( notify );
 }

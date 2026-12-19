@@ -1,6 +1,9 @@
 name: ci
 on  : [push, pull_request]
 
+# The tests need two echo servers from ws_stream_tungstenite (ci/server.bash). There is no coverage: tarpaulin
+# can't measure code that runs in the browser.
+#
 jobs:
 
   linux-stable:
@@ -11,28 +14,29 @@ jobs:
     steps:
 
       - name: Install latest stable Rust
-        uses: actions-rs/toolchain@v1
+        uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain  : stable
-          override   : true
-          components : clippy
-          target     : wasm32-unknown-unknown
+          components: clippy
+          targets   : wasm32-unknown-unknown
 
 
-      - name: install wasm-pack
-        uses: jetli/wasm-pack-action@v0.3.0
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
         with:
-          # Optional version of wasm-pack to install(eg. 'v0.9.1', 'latest')
-          version: 'latest'
+          tool: wasm-pack
+
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
-      - name: Checkout server
-        run: bash ci/server.bash
+      - name: Start the echo servers
+        run : bash ci/server.bash
 
       - name: Run tests
-        run: bash ci/test.bash
+        run : bash ci/test.bash
+
+      - name: Check semver
+        uses: obi1kenobi/cargo-semver-checks-action@v2
 
 
   linux-nightly:
@@ -43,23 +47,20 @@ jobs:
     steps:
 
       - name: Install latest nightly Rust
-        uses: actions-rs/toolchain@v1
+        uses: dtolnay/rust-toolchain@nightly
         with:
-            toolchain  : nightly
-            override   : true
-            components : clippy
-            target     : wasm32-unknown-unknown
+          components: clippy
+          targets   : wasm32-unknown-unknown
 
 
-      - name: install wasm-pack
-        uses: jetli/wasm-pack-action@v0.3.0
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
         with:
-          # Optional version of wasm-pack to install(eg. 'v0.9.1', 'latest')
-          version: 'latest'
+          tool: wasm-pack
 
 
       - name: Checkout crate
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
 
 
       - name: Run clippy
@@ -70,15 +71,15 @@ jobs:
         run : bash ci/doc.bash
 
 
-      - name: Checkout server
-        run: bash ci/server.bash
+      - name: Start the echo servers
+        run : bash ci/server.bash
 
 
       - name: Run tests
         run : bash ci/test.bash
 
+
       - name: Run cargo-deny
         uses: EmbarkStudios/cargo-deny-action@v2
-
-
-
+        with:
+          rust-version: stable

@@ -4,35 +4,37 @@ package:
   #
   # - last check for all TODO, FIXME, expect, unwrap.
   # - recheck log statements (informative, none left that were just for development, ...)
-  # - `cargo +nightly doc` and re-read and final polish of documentation.
+  # - `cargo +nightly doc --no-deps --all-features --open` and re-read and final polish of documentation.
   #
   # - Update CHANGELOG.md.
   # - Update version numbers in Cargo.yml, Cargo.toml, install section of readme.
   #
-  # - `cargo update --aggressive --verbose`
+  # - `caf` (format with the structural rustfmt fork, see CONTRIBUTING.md) and review the diff.
+  # - `touch **.rs && ci/clippy.bash` with nightly (the target is wasm32, see .cargo/config.toml)
+  # - `cargo update`
   # - `cargo outdated --root-deps-only`
   # - `cargo +nightly udeps --all-targets --all-features`
-  # - `cargo clippy --tests --examples --benches --all-features`
   # - `cargo audit`
   # - `cargo crev crate verify --show-all --recursive` and review.
-  # - 'cargo test --all-targets --all-features'
+  # - start the echo servers of ws_stream_tungstenite and ci/greeter.py (see ci/server.bash), then the Firefox lines of
+  #   `ci/test.bash` (locally not Chrome: it can use the desktop keyring). Also test with the default features,
+  #   for the TLS test, which needs a TLS server on port 8443.
   #
   # - push dev and verify CI result
   # - `cargo test` on dependent crates
   #
-  # - cargo publish
+  # - `cargo publish`
   # - `git checkout release && git merge dev --no-ff`
   # - `git tag x.x.x` with version number.
   # - `git push && git push --tags`
   #
-  version       : 0.7.5
+  version       : 0.8.0
   name          : ws_stream_wasm
   edition       : '2024'
   authors       : [ Naja Melan <najamelan@autistici.org> ]
   description   : A convenience library for using websockets in WASM
   license       : Unlicense
   documentation : https://docs.rs/ws_stream_wasm
-  homepage      : https://github.com/najamelan/ws_stream_wasm
   repository    : https://github.com/najamelan/ws_stream_wasm
   readme        : README.md
   keywords      : [ wasm, websocket, tokio, stream, async ]
@@ -44,12 +46,6 @@ package:
       rs:
         all-features: true
         targets     : [] # should be wasm, but that's not available.
-
-badges:
-
-  maintenance : { status     : actively-developed       }
-  travis-ci   : { repository : najamelan/ws_stream_wasm }
-
 
 features:
 
@@ -66,9 +62,9 @@ dependencies:
 
   # public dependencies (bump major if changing version numbers here)
   #
-  pharos               : { version: ^0.5                           }
+  pharos               : { version: ^0.6                           }
   futures              : { version: ^0.3, default-features: false  }
-  async_io_stream      : { version: ^0.3, features: [ map_pharos ] }
+  async_io_stream      : { version: ^0.4, features: [ map_pharos ] }
 
   # We expose WebSocket and CloseEvent.
   #
@@ -84,7 +80,6 @@ dependencies:
       - MessageEvent
       - WebSocket
       - CloseEvent
-      - DomException
 
   # private deps
   #
@@ -99,20 +94,15 @@ dependencies:
 dev-dependencies:
 
   # wasm-logger              : ^0.1
-  async_io_stream          : { version: ^0.3, features: [ tokio_io ] }
+  async_io_stream          : { version: ^0.4, features: [ tokio_io ] }
   bytes                    : ^1
-  console_error_panic_hook : ^0.1
   console_log              : ^1
   # flexi_logger             : ^0.16
   asynchronous-codec       : { version: ^0.7 }
   # pretty_assertions        : ^0.6
-  getrandom                : { version: ^0.3, features: [wasm_js] }
-  rand                     : ^0.9
-  rand_xoshiro             : ^0.7
-  serde                    : { version: ^1, features: [ derive ] }
-  serde_cbor               : ^0.11
+  rand                     : { version: ^0.10, default-features: false }
+  rand_xoshiro             : ^0.8
   tokio                    : { version: ^1 }
-  tokio-serde-cbor         : { version: ^0.7 }
   tokio-util               : { version: ^0.7, default-features: false, features: [codec] }
   wasm-bindgen-test        : ^0.3
 

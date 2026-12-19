@@ -16,7 +16,7 @@ Note: a [proposal](https://github.com/WICG/direct-sockets/blob/main/docs/explain
 - [`WsMeta`]: A wrapper around [`web_sys::WebSocket`].
 - [`WsMessage`]: A simple rusty representation of a WebSocket message.
 - [`WsStream`]: A _futures_ `Sink`/`Stream` of `WsMessage`.
-                It also has a method `into_io()` which let's you get a wrapper that implements `AsyncRead`/`AsyncWrite`/`AsyncBufRead` (_tokio_ version behind the feature `tokio_io`).
+  It also has a method `into_io()` which lets you get a wrapper that implements `AsyncRead`/`AsyncWrite`/`AsyncBufRead` (_tokio_ version behind the feature `tokio_io`).
 - [`WsEvent`]: [`WsMeta`] is observable with [pharos](https://crates.io/crates/pharos) for events (mainly useful for connection close).
 
 **NOTE:** this crate only works on WASM. If you want a server side equivalent that implements `AsyncRead`/`AsyncWrite` over
@@ -24,6 +24,8 @@ WebSockets, check out [ws_stream_tungstenite](https://crates.io/crates/ws_stream
 
 **missing features:**
 - no automatic reconnect
+- no back pressure: the browser API doesn't have any. Sending doesn't wait until the data is sent, and received
+  messages are queued until you read them. See [`WsStream`].
 - not all features are thoroughly tested. Notably, I have little use for extensions and sub-protocols. Tungstenite,
   which I use for the server end (and for automated testing) doesn't support these, making it hard to write unit tests.
 
@@ -48,14 +50,14 @@ With [cargo yaml](https://gitlab.com/storedbox/cargo-yaml):
 ```yaml
 dependencies:
 
-  ws_stream_wasm: ^0.7
+  ws_stream_wasm: ^0.8
 ```
 
 In Cargo.toml:
 ```toml
 [dependencies]
 
-   ws_stream_wasm = "0.7"
+   ws_stream_wasm = "0.8"
 ```
 
 ### Upgrade
@@ -64,10 +66,11 @@ Please check out the [changelog](https://github.com/najamelan/ws_stream_wasm/blo
 
 ### Dependencies
 
-This crate has few dependencies. Cargo will automatically handle it's dependencies for you.
+This crate has few dependencies. Cargo will automatically handle its dependencies for you.
 
-There is one optional features. The `tokio_io` features causes the `WsIo` returned from [`WsStream::into_io`] to implement the
-tokio version of AsyncRead/AsyncWrite.
+There is one optional feature. The `tokio_io` feature causes the `IoStream` returned from [`WsStream::into_io`] to implement
+the tokio version of `AsyncRead`/`AsyncWrite`. The default feature `not_ci` only turns on a test that needs a TLS server
+(see [Testing](#testing)).
 
 
 ## Usage
@@ -76,12 +79,14 @@ The [integration tests](https://github.com/najamelan/ws_stream_wasm/tree/release
 example directory doesn't currently hold any interesting examples.
 
 The types in this library are `Send` + `Sync` as far as the compiler is concerned. This is so that you can use them with general purpose
-libraries that also work on WASM but that require a connection to be `Send`/`Sync`. Currently WASM has no threads though and most
-underlying types we use aren't `Send`. The solution for the moment is to use [`send_wrapper::SendWrapper`]. This will panic
-if it's ever dereferenced on a different thread than where it's created. You have to consider that the types aren't `Send`, but
-on WASM it's safe to pass them to an API that requires `Send`, because there is not much multi-threading support. Thus passing it to
-the bindgen executor will be fine. However with webworkers you can make extra threads nevertheless. The responsibility is on you
-to assure you don't try to use the Web Api's on different threads.
+libraries that also work on WASM but that require a connection to be `Send`/`Sync`. They aren't really: they hold JavaScript
+objects, like the `WebSocket`, which only exist in the thread (the window or web worker) that created them. We use
+[`send_wrapper::SendWrapper`], which panics when the value is used or dropped on another thread than the one that created it.
+
+**Multithreaded WASM is not supported.** Without threads, which is the default for `wasm32-unknown-unknown`, this is safe.
+With threads (`target_feature = "atomics"`), keep the connection on the thread that created it: using it or dropping it on
+another thread panics. Supporting threads would mean keeping the `WebSocket` in a task on its own thread and talking to it
+through channels, which is not implemented.
 
 The main entrypoint you'll want to use, eg to connect, is [`WsMeta::connect`].
 
@@ -102,7 +107,7 @@ let program = async
 
       .expect_throw( "assume the connection succeeds" );
 
-   let mut evts = ws.observe( ObserveConfig::default() ).await.expect_throw( "observe" );
+   let mut evts = ws.observe( ObserveConfig::default() ).expect_throw( "observe" );
 
    ws.close().await;
 
@@ -139,7 +144,7 @@ let program = async
 
    // The Filter type comes from the pharos crate.
    //
-   let mut evts = ws.observe( Filter::Pointer( WsEvent::is_closed ).into() ).await.expect_throw( "observe" );
+   let mut evts = ws.observe( Filter::Pointer( WsEvent::is_closed ).into() ).expect_throw( "observe" );
 
    ws.close().await;
 

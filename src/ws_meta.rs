@@ -1,11 +1,11 @@
-use crate::{ import::*, WsErr, WsState, WsStream, WsEvent, CloseEvent, notify };
+use crate::{ import::*, notify, ws_stream::Incoming, CloseEvent, WsErr, WsEvent, WsState, WsStream, NORMAL_CLOSURE };
 
 
 /// The meta data related to a websocket. Allows access to the methods on the WebSocket API.
 /// This is split from the `Stream`/`Sink` so you can pass the latter to a combinator whilst
 /// continuing to use this API.
 ///
-/// A `WsMeta` instance is observable through the [`pharos::Observable`](https://docs.rs/pharos/0.4.3/pharos/trait.Observable.html)
+/// A `WsMeta` instance is observable through the [`pharos::Observable`]
 /// trait. The type of event is [WsEvent]. In the case of a Close event, there will be additional information included
 /// as a [CloseEvent].
 ///
@@ -16,8 +16,8 @@ use crate::{ import::*, WsErr, WsState, WsStream, WsEvent, CloseEvent, notify };
 //
 pub struct WsMeta
 {
-	ws    : SendWrapper< Rc<WebSocket> > ,
-	pharos: SharedPharos<WsEvent>        ,
+	ws    : SendWrapper < Rc<WebSocket> > ,
+	pharos: SharedPharos< WsEvent       > ,
 }
 
 
@@ -25,6 +25,7 @@ pub struct WsMeta
 impl WsMeta
 {
 	const OPEN_CLOSE: Filter<WsEvent> = Filter::Pointer( |evt: &WsEvent| evt.is_open() | evt.is_closed() );
+
 
 	/// Connect to the server. The future will resolve when the connection has been established with a successful WebSocket
 	/// handshake.
@@ -45,9 +46,9 @@ impl WsMeta
 	///
 	/// **Note**: Sending protocols to a server that doesn't support them will make the connection fail.
 	//
-	pub async fn connect( url: impl AsRef<str>, protocols: impl Into<Option<Vec<&str>>> )
+	pub async fn connect( url: impl AsRef<str>, protocols: impl Into<Option< Vec<&str> >> )
 
-		-> Result< (Self, WsStream), WsErr >
+		-> Result<(Self, WsStream), WsErr>
 	{
 		let res = match protocols.into()
 		{
@@ -57,7 +58,7 @@ impl WsMeta
 			{
 				let js_protos = v.iter().fold( Array::new(), |acc, proto|
 				{
-					acc.push( &JsValue::from_str( proto ) );
+					acc.push( &JsValue::from_str(proto) );
 					acc
 				});
 
@@ -70,21 +71,33 @@ impl WsMeta
 		//
 		let ws = match res
 		{
-			Ok(ws) => SendWrapper::new( Rc::new( ws ) ),
+			Ok(ws) => SendWrapper::new( Rc::new(ws) ),
 
+			// Browsers throw a DOMException, but don't rely on it: something else, eg. an extension that replaces
+			// WebSocket, can throw anything. Don't use the legacy numeric `code` either, it's deprecated and not
+			// there on other errors. Reading it as a number threw in the generated JS glue:
+			// https://github.com/najamelan/ws_stream_wasm/issues/19.
+			//
 			Err(e) =>
 			{
-				let de: &DomException = e.unchecked_ref();
-
-				match de.code()
+				// Reflect::get fails on values that aren't objects, eg. a thrown string.
+				//
+				let property = |key: &str|
 				{
-					DomException::SYNTAX_ERR =>
+					Reflect::get( &e, &JsValue::from_str(key) )
 
-						return Err( WsErr::InvalidUrl{ supplied: url.as_ref().to_string() } ),
-
-
-					_ => return Err(WsErr::Unknown(de.message())),
+						.ok()
+						.and_then( |v| v.as_string() )
 				};
+
+
+				if property( "name" ).as_deref() == Some( "SyntaxError" )
+				{
+					return Err( WsErr::InvalidUrl { supplied: url.as_ref().to_string() } );
+				}
+
+
+				return Err( WsErr::Unknown(property("message").unwrap_or_else(|| format!( "{e:?}" ))) );
 			}
 		};
 
@@ -97,130 +110,133 @@ impl WsMeta
 		let     ph3    = pharos.clone();
 		let     ph4    = pharos.clone();
 
-
 		// Setup our event listeners
 		//
 		#[ allow( trivial_casts ) ]
 		//
-		let on_open = Closure::wrap( Box::new( move ||
+		let on_open = Closure::wrap( Box::new(move ||
 		{
 			// notify observers
 			//
 			notify( ph1.clone(), WsEvent::Open )
-
-
-		}) as Box< dyn FnMut() > );
-
+		}) as Box<dyn FnMut()>);
 
 		// TODO: is there no information at all in an error?
 		//
 		#[ allow( trivial_casts ) ]
 		//
-		let on_error = Closure::wrap( Box::new( move ||
+		let on_error = Closure::wrap( Box::new(move ||
 		{
 			// notify observers.
 			//
 			notify( ph2.clone(), WsEvent::Error )
-
-		}) as Box< dyn FnMut() > );
+		}) as Box<dyn FnMut()>);
 
 
 		#[ allow( trivial_casts ) ]
 		//
-		let on_close = Closure::wrap( Box::new( move |evt: JsCloseEvt|
+		let on_close = Closure::wrap( Box::new(move |evt: JsCloseEvt|
 		{
 			let c = WsEvent::Closed( CloseEvent
 			{
-				code     : evt.code()     ,
-				reason   : evt.reason()   ,
-				was_clean: evt.was_clean(),
+				code     : evt.code()      ,
+				reason   : evt.reason()    ,
+				was_clean: evt.was_clean() ,
 			});
 
 			notify( ph3.clone(), c )
+		}) as Box< dyn FnMut(JsCloseEvt) >);
 
-		}) as Box< dyn FnMut( JsCloseEvt ) > );
 
+		ws.set_onopen( Some(on_open.as_ref().unchecked_ref()) );
+		ws.set_onclose( Some(on_close.as_ref().unchecked_ref()) );
+		ws.set_onerror( Some(on_error.as_ref().unchecked_ref()) );
 
-		ws.set_onopen ( Some( on_open .as_ref().unchecked_ref() ));
-		ws.set_onclose( Some( on_close.as_ref().unchecked_ref() ));
-		ws.set_onerror( Some( on_error.as_ref().unchecked_ref() ));
+		// Before waiting for the open event: messages can arrive right after it, before WsStream exists.
+		//
+		let incoming = Incoming::install( &ws, pharos.clone() );
+
 
 		// In case of future task cancellation the current task may be interrupted at an await, therefore not reaching
 		// the `WsStream` construction, whose `Drop` glue would have been responsible for unregistering the callbacks.
 		// We therefore use a guard to be responsible for unregistering the callbacks until the `WsStream` is
 		// constructed.
 		//
-		let guard =
-		{
-			struct Guard<'lt> { ws: &'lt WebSocket }
+		let mut guard = {
+			struct Guard<'lt>
+			{
+				ws: &'lt WebSocket,
+
+				// False when the connection failed: then it's already closed, and the future wasn't dropped.
+				//
+				cancelled: bool,
+			}
+
 
 			impl Drop for Guard<'_>
 			{
-				fn drop(&mut self)
+				fn drop( &mut self )
 				{
-					self.ws.set_onopen(None);
-					self.ws.set_onclose(None);
-					self.ws.set_onerror(None);
-					self.ws.close().unwrap_throw(); // cannot throw without code and reason.
+					self.ws.set_onopen( None );
+					self.ws.set_onclose( None );
+					self.ws.set_onerror( None );
+					self.ws.set_onmessage( None );
 
-					log::warn!( "WsMeta::connect future was dropped while connecting to: {}.", self.ws.url() );
+					if self.cancelled
+					{
+						self.ws.close().unwrap_throw(); // cannot throw without code and reason.
+						log::warn!( "WsMeta::connect future was dropped while connecting to: {}.", self.ws.url() );
+					}
 				}
 			}
 
-			Guard { ws: &ws }
+
+			Guard { ws: &ws, cancelled: true }
 		};
+
 
 		// Listen to the events to figure out whether the connection opens successfully. We don't want to deal with
 		// the error event. Either a close event happens, in which case we want to recover the CloseEvent to return it
 		// to the user, or an Open event happens in which case we are happy campers.
 		//
-		let mut evts = pharos.observe( Self::OPEN_CLOSE.into() ).await
+		let mut evts = pharos.observe( Self::OPEN_CLOSE.into() ).expect( "we didn't close pharos" );
 
-			.expect( "we didn't close pharos" )
-		;
 
 		// If the connection is closed, return error
 		//
 		if let Some( WsEvent::Closed(evt) ) = evts.next().await
 		{
-			return Err( WsErr::ConnectionFailed{ event: evt } )
+			guard.cancelled = false;
+			return Err( WsErr::ConnectionFailed { event: evt } );
 		}
+
 
 		// We have now passed all the `await` points in this function and so the `WsStream` construction is guaranteed
 		// so we let it take over the responsibility of unregistering the callbacks by disabling our guard.
 		//
-		std::mem::forget(guard);
+		std::mem::forget( guard );
 
-		// We don't handle Blob's
-		//
-		ws.set_binary_type( BinaryType::Arraybuffer );
-
-
-		Ok
-		((
-			Self
-			{
-				pharos,
-				ws: ws.clone(),
-			},
-
+		Ok( (
+			Self { pharos, ws: ws.clone() },
 			WsStream::new
 			(
-				ws,
-				ph4,
-				SendWrapper::new( on_open  ),
-				SendWrapper::new( on_error ),
-				SendWrapper::new( on_close ),
-			)
+				ws                           ,
+				ph4                          ,
+				incoming                     ,
+				SendWrapper::new( on_open  ) ,
+				SendWrapper::new( on_error ) ,
+				SendWrapper::new( on_close ) ,
+			),
 		))
 	}
 
 
 
-	/// Close the socket. The future will resolve once the socket's state has become `WsState::CLOSED`.
+	/// Close the socket with close code 1000 (normal closure). The future will resolve once the socket's state has
+	/// become `WsState::CLOSED`.
 	/// See: [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close)
 	//
-	pub async fn close( &self ) -> Result< CloseEvent, WsErr >
+	pub async fn close( &self ) -> Result<CloseEvent, WsErr>
 	{
 		match self.ready_state()
 		{
@@ -229,12 +245,11 @@ impl WsMeta
 
 			_ =>
 			{
-				// This can not throw normally, because the only errors the API can return is if we use a code or
-				// a reason string, which we don't.
+				// This can not throw, because the only errors the API can return are for an invalid code or a reason
+				// string that is too long, and 1000 is valid.
 				// See [MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close#Exceptions_thrown).
 				//
-				self.ws.close().unwrap_throw();
-
+				self.ws.close_with_code( NORMAL_CLOSURE ).unwrap_throw();
 
 				// Notify Observers
 				//
@@ -243,10 +258,10 @@ impl WsMeta
 		}
 
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer( WsEvent::is_closed ).into() ).await
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
-			Ok(events) => events                    ,
-			Err(e)     => unreachable!( "{:?}", e ) , // only happens if we closed it.
+			Ok ( events ) => events                    ,
+			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
 		};
 
 		// We promised the user a CloseEvent, so we don't have much choice but to unwrap this. In any case, the stream will
@@ -254,17 +269,16 @@ impl WsMeta
 		//
 		let ce = evts.next().await.expect_throw( "receive a close event" );
 
-		if let WsEvent::Closed(e) = ce { Ok( e )        }
+		if let WsEvent::Closed(e) = ce { Ok(e)          }
 		else                           { unreachable!() }
 	}
-
 
 
 
 	/// Close the socket. The future will resolve once the socket's state has become `WsState::CLOSED`.
 	/// See: [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close)
 	//
-	pub async fn close_code( &self, code: u16  ) -> Result<CloseEvent, WsErr>
+	pub async fn close_code( &self, code: u16 ) -> Result<CloseEvent, WsErr>
 	{
 		match self.ready_state()
 		{
@@ -279,20 +293,19 @@ impl WsMeta
 					//
 					Ok(_) => notify( self.pharos.clone(), WsEvent::Closing ),
 
-
 					Err(_) =>
 					{
-						return Err( WsErr::InvalidCloseCode{ supplied: code } );
+						return Err( WsErr::InvalidCloseCode { supplied: code } );
 					}
 				}
 			}
 		}
 
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer( WsEvent::is_closed ).into() ).await
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
-			Ok(events) => events                    ,
-			Err(e)     => unreachable!( "{:?}", e ) , // only happens if we closed it.
+			Ok ( events ) => events                    ,
+			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
 		};
 
 		let ce = evts.next().await.expect_throw( "receive a close event" );
@@ -306,7 +319,7 @@ impl WsMeta
 	/// Close the socket. The future will resolve once the socket's state has become `WsState::CLOSED`.
 	/// See: [MDN Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/close)
 	//
-	pub async fn close_reason( &self, code: u16, reason: impl AsRef<str>  ) -> Result<CloseEvent, WsErr>
+	pub async fn close_reason( &self, code: u16, reason: impl AsRef<str> ) -> Result<CloseEvent, WsErr>
 	{
 		match self.ready_state()
 		{
@@ -325,21 +338,17 @@ impl WsMeta
 				{
 					// Notify Observers
 					//
-					Ok(_) => notify( self.pharos.clone(), WsEvent::Closing ),
-
-
-					Err(_) =>
-					{
-						return Err( WsErr::InvalidCloseCode{ supplied: code } )
-					}
+					Ok (_) => notify( self.pharos.clone(), WsEvent::Closing )          ,
+					Err(_) => return Err( WsErr::InvalidCloseCode { supplied: code } ) ,
 				}
 			}
 		}
 
-		let mut evts = match self.pharos.observe_shared( Filter::Pointer( WsEvent::is_closed ).into() ).await
+
+		let mut evts = match self.pharos.observe_shared( Filter::Pointer(WsEvent::is_closed).into() )
 		{
-			Ok(events) => events                    ,
-			Err(e)     => unreachable!( "{:?}", e ) , // only happens if we closed it.
+			Ok ( events ) => events                    ,
+			Err( e      ) => unreachable!( "{:?}", e ) , // only happens if we closed it.
 		};
 
 		let ce = evts.next().await.expect_throw( "receive a close event" );
@@ -354,15 +363,18 @@ impl WsMeta
 	//
 	pub fn ready_state( &self ) -> WsState
 	{
-		self.ws.ready_state().try_into()
+		self
 
+			.ws
+			.ready_state()
+			.try_into()
 			// This can't throw unless the browser gives us an invalid ready state.
 			//
 			.expect_throw( "Convert ready state from browser API" )
 	}
 
 
-	/// Access the wrapped [web_sys::WebSocket](https://docs.rs/web-sys/0.3.25/web_sys/struct.WebSocket.html) directly.
+	/// Access the wrapped [`web_sys::WebSocket`] directly.
 	///
 	/// _ws_stream_wasm_ tries to expose all useful functionality through an idiomatic rust API, so hopefully
 	/// you won't need this, however if I missed something, you can.
@@ -404,7 +416,7 @@ impl WsMeta
 	/// This will be one of the strings specified in the protocols parameter when
 	/// creating this WsMeta instance.
 	//
-	pub fn protocol(&self) -> String
+	pub fn protocol( &self ) -> String
 	{
 		self.ws.protocol()
 	}
@@ -429,15 +441,13 @@ impl fmt::Debug for WsMeta
 }
 
 
-
 impl Observable<WsEvent> for WsMeta
 {
 	type Error = PharErr;
 
-	fn observe( &mut self, options: ObserveConfig<WsEvent> ) -> Observe< '_, WsEvent, Self::Error >
+
+	fn observe( &mut self, options: ObserveConfig<WsEvent> ) -> Result< Events<WsEvent>, Self::Error >
 	{
 		self.pharos.observe( options )
 	}
 }
-
-

@@ -9,7 +9,7 @@ pub enum WsMessage
 {
 	/// The data of the message is a string.
 	///
-	Text  ( String  ),
+	Text( String ),
 
 	/// The message contains binary data.
 	///
@@ -22,24 +22,23 @@ pub enum WsMessage
 /// will only work if the connection is set to use the binary type ArrayBuffer.
 /// On binary type Blob, this will panic.
 //
-impl TryFrom< MessageEvent > for WsMessage
+impl TryFrom<MessageEvent> for WsMessage
 {
 	type Error = WsErr;
 
-	fn try_from( evt: MessageEvent ) -> Result< Self, Self::Error >
+
+	fn try_from( evt: MessageEvent ) -> Result<Self, Self::Error>
 	{
 		match evt.data()
 		{
-			d if d.is_instance_of::< ArrayBuffer >() =>
+			d if d.is_instance_of::<ArrayBuffer>() =>
 			{
 				let     buffy = Uint8Array::new( d.unchecked_ref() );
-				let mut v     = vec![ 0; buffy.length() as usize ];
+				let mut v     = vec![0; buffy.length() as usize];
 
 				buffy.copy_to( &mut v ); // FIXME: get rid of this copy
-
-				Ok( WsMessage::Binary( v ) )
+				Ok( WsMessage::Binary(v) )
 			}
-
 
 			// We don't allow invalid encodings. In principle if needed,
 			// we could add a variant to WsMessage with a CString or an OsString
@@ -53,24 +52,23 @@ impl TryFrom< MessageEvent > for WsMessage
 			{
 				match d.as_string()
 				{
-					Some(text) => Ok ( WsMessage::Text( text ) ),
-					None       => Err( WsErr::InvalidEncoding  ),
+					Some( text ) => Ok ( WsMessage::Text(text)  ) ,
+					None         => Err( WsErr::InvalidEncoding ) ,
 				}
 			}
-
 
 			// We have set the binary mode to array buffer (WsMeta::connect), so normally this shouldn't happen.
 			// That is as long as this is used within the context of the WsMeta constructor.
 			//
-			d if d.is_instance_of::< Blob >() => Err( WsErr::CantDecodeBlob ),
-
+			d if d.is_instance_of::<Blob>() => Err( WsErr::CantDecodeBlob ),
 
 			// should never happen.
 			//
-			_ => Err( WsErr::UnknownDataType ),
+			_ => Err( WsErr::UnknownDataType )
 		}
 	}
 }
+
 
 
 impl From<WsMessage> for Vec<u8>
@@ -79,18 +77,18 @@ impl From<WsMessage> for Vec<u8>
 	{
 		match msg
 		{
-			WsMessage::Text  ( string ) => string.into(),
-			WsMessage::Binary( vec    ) => vec          ,
+			WsMessage::Text  ( string ) => string.into() ,
+			WsMessage::Binary( vec    ) => vec           ,
 		}
 	}
 }
 
 
-impl From<Vec<u8>> for WsMessage
+impl From< Vec<u8> > for WsMessage
 {
 	fn from( vec: Vec<u8> ) -> Self
 	{
-		WsMessage::Binary( vec )
+		WsMessage::Binary(vec)
 	}
 }
 
@@ -99,7 +97,7 @@ impl From<String> for WsMessage
 {
 	fn from( s: String ) -> Self
 	{
-		WsMessage::Text( s )
+		WsMessage::Text(s)
 	}
 }
 
@@ -110,11 +108,8 @@ impl AsRef<[u8]> for WsMessage
 	{
 		match self
 		{
-			WsMessage::Text  ( string ) => string.as_ref() ,
-			WsMessage::Binary( vec    ) => vec   .as_ref() ,
+			WsMessage::Text  ( string ) => string .as_ref() ,
+			WsMessage::Binary( vec    ) => vec    .as_ref() ,
 		}
 	}
 }
-
-
-

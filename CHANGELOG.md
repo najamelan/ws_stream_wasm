@@ -5,9 +5,43 @@
   [Unreleased]: https://github.com/najamelan/ws_stream_wasm/compare/release...dev
 
 
-## [0.7.5] - 2023-01-29
+## [0.8.0] - 2026-12-19
 
-  [0.7.5]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.3...0.7.4
+  [0.8.0]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.5...0.8.0
+
+### Changed
+
+  - **BREAKING_CHANGE**: update pharos to 0.6. `observe` is no longer async: remove the `.await` after
+    `ws.observe( ... )`. Events sent between calling `observe` and awaiting it used to be missed, now they
+    aren't.
+  - **BREAKING_CHANGE**: update async_io_stream to 0.4, the type returned by `WsStream::into_io`. It no longer
+    passes on empty websocket messages as an empty read, which meant the end of the stream to the reader.
+  - `WsMeta::close`, closing `WsStream` (also through `into_io`) and dropping it send close code 1000 (normal
+    closure). They used to close without a code, which the remote sees as 1005 (no status received).
+
+### Fixed
+
+  - When `WsStream` and `WsMeta` were dropped before the connection was closed, the event streams of observers
+    never ended, although the docs say so, and a task with the pharos and all its observers leaked for each such
+    connection.
+  - A failed `WsMeta::connect` logged a warning that the connect future was dropped.
+  - Messages that arrived right after the connection opened, before `WsMeta::connect` returned, could be lost: the
+    `onmessage` handler was only installed afterwards. With the normal executor of wasm-bindgen-futures this didn't
+    happen, but with one that resumes tasks in a later browser task, like the one with `target_feature = "atomics"`,
+    the first message of a server that speaks first was dropped. Thanks to @themighty1 for finding it and for the
+    analysis. [#18](https://github.com/najamelan/ws_stream_wasm/pull/18)
+  - When the `WebSocket` constructor threw something else than a `DOMException` with the legacy numeric `code`,
+    `WsMeta::connect` threw a JS error ("expected a number argument, found undefined") instead of returning a
+    `WsErr`. It now looks at the `name` and `message` of what was thrown.
+    [#19](https://github.com/najamelan/ws_stream_wasm/issues/19)
+  - Documentation: outdated links to pharos and web-sys, the README called the type returned by `into_io`
+    `WsIo`, typos. Document that there is no back pressure, that the browser drops the messages it receives
+    once the connection is closing, and that multithreaded WASM is not supported.
+
+
+## [0.7.5] - 2025-06-08
+
+  [0.7.5]: https://github.com/najamelan/ws_stream_wasm/compare/0.7.4...0.7.5
   
 ### Fixed
   - Don't panick when receiving an unknown error from the browser (thanks @gibbz00)
